@@ -1,0 +1,1449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Sunny Trace - Preschool Writing Practice</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Fredoka & Nunito for friendly, rounded kid-safe typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for gentle, cheerful chime sound effects (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        /* Base typography and playful pastel background */
+        body {
+            font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: #FFFDF5;
+            background-image: radial-gradient(#FDE68A 1.5px, transparent 1.5px), radial-gradient(#BAE6FD 1.5px, #FFFDF5 1.5px);
+            background-size: 40px 40px;
+            background-position: 0 0, 20px 20px;
+            color: #334155;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, .font-display {
+            font-family: 'Fredoka', 'Nunito', sans-serif;
+        }
+
+        /* Prevent accidental scrolling or zooming while drawing on touchscreens */
+        #drawingCanvas {
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Hide scrollbars cleanly for the character selector strip */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Tactile bouncy button press effect */
+        .btn-bounce {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease;
+        }
+        .btn-bounce:active {
+            transform: scale(0.93) translateY(2px);
+        }
+
+        /* Rainbow swatch gradient */
+        .bg-rainbow {
+            background: conic-gradient(from 0deg, #EF4444, #F97316, #EAB308, #22C55E, #3B82F6, #A855F7, #EF4444);
+        }
+
+        /* Star badge pop-in animation */
+        @keyframes starPop {
+            0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+            70% { transform: scale(1.25) rotate(10deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        .animate-star-pop {
+            animation: starPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Celebration banner float */
+        @keyframes floatIn {
+            0% { transform: translate(-50%, 20px) scale(0.8); opacity: 0; }
+            20% { transform: translate(-50%, 0) scale(1.05); opacity: 1; }
+            80% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -15px) scale(0.95); opacity: 0; }
+        }
+        .animate-toast {
+            animation: floatIn 2.2s ease-in-out forwards;
+        }
+
+        /* Confetti canvas overlay */
+        #confettiCanvas {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            z-index: 50;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center py-3 px-3 sm:py-5 sm:px-6 select-none">
+
+    <!-- Fullscreen Confetti Canvas Overlay -->
+    <canvas id="confettiCanvas"></canvas>
+
+    <!-- Floating Celebration Toast (Replaces alert) -->
+    <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+        <div class="bg-amber-400 text-amber-950 font-display font-bold text-xl sm:text-2xl px-6 py-3 rounded-full shadow-xl border-4 border-white flex items-center gap-2">
+            <span>⭐</span>
+            <span id="toastText">Great Job!</span>
+            <span>🎉</span>
+        </div>
+    </div>
+
+    <!-- Main App Container -->
+    <div class="w-full max-w-4xl flex flex-col gap-3 sm:gap-4">
+
+        <!-- Header: Title & Total Stars Counter -->
+        <header class="flex items-center justify-between bg-white/90 backdrop-blur-sm rounded-3xl px-4 py-2.5 sm:px-6 sm:py-3 shadow-md border-2 border-amber-200">
+            <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-amber-300 to-orange-400 flex items-center justify-center shadow-inner text-2xl sm:text-3xl">
+                    ✏️
+                </div>
+                <div>
+                    <h1 class="font-display text-xl sm:text-2xl font-bold text-slate-800 leading-tight">Sunny Trace</h1>
+                    <p class="text-xs sm:text-sm font-bold text-slate-400 leading-none">Let's practice writing!</p>
+                </div>
+            </div>
+
+            <!-- Total Stars Badge -->
+            <div class="flex items-center gap-2 bg-amber-100 border-2 border-amber-300 rounded-full px-3.5 py-1.5 sm:px-4 sm:py-2 shadow-sm" title="Total Earned Stars">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-amber-500 fill-amber-400" viewBox="0 0 24 24">
+                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                </svg>
+                <span id="totalStarsCount" class="font-display font-bold text-amber-700 text-lg sm:text-xl leading-none">0</span>
+                <span class="hidden sm:inline font-bold text-amber-600 text-sm">/ 186</span>
+            </div>
+        </header>
+
+        <!-- Category Tabs -->
+        <nav class="grid grid-cols-3 gap-2 sm:gap-3" aria-label="Character Categories">
+            <button data-category="upper" class="category-tab btn-bounce font-display font-bold text-sm sm:text-lg py-2.5 sm:py-3 px-2 rounded-2xl border-b-4 shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+                <span>ABC</span>
+                <span class="hidden sm:inline text-xs opacity-80 font-sans font-bold">(Uppercase)</span>
+            </button>
+            <button data-category="lower" class="category-tab btn-bounce font-display font-bold text-sm sm:text-lg py-2.5 sm:py-3 px-2 rounded-2xl border-b-4 shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+                <span>abc</span>
+                <span class="hidden sm:inline text-xs opacity-80 font-sans font-bold">(Lowercase)</span>
+            </button>
+            <button data-category="numbers" class="category-tab btn-bounce font-display font-bold text-sm sm:text-lg py-2.5 sm:py-3 px-2 rounded-2xl border-b-4 shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+                <span>123</span>
+                <span class="hidden sm:inline text-xs opacity-80 font-sans font-bold">(Numbers)</span>
+            </button>
+        </nav>
+
+        <!-- Scrollable Character Selector Row -->
+        <section class="bg-white/85 backdrop-blur-sm rounded-3xl p-2 sm:p-3 shadow-sm border-2 border-sky-100">
+            <div id="characterSelector" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1 pt-1 px-1">
+                <!-- Populated dynamically via JS -->
+            </div>
+        </section>
+
+        <!-- Main Workspace Card -->
+        <main class="bg-white rounded-[2rem] p-3 sm:p-5 shadow-xl border-4 border-white ring-2 ring-amber-100 flex flex-col gap-3 sm:gap-4">
+
+            <!-- Top Toolbar: Current Char Label + Quick Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <!-- Left: Hear It & Show/Hide Guide -->
+                <div class="flex items-center gap-2">
+                    <button id="hearBtn" class="btn-bounce bg-sky-500 hover:bg-sky-600 text-white font-display font-semibold text-sm sm:text-base px-4 py-2 rounded-2xl border-b-4 border-sky-700 flex items-center gap-1.5 shadow-sm" title="Hear the letter or number">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+                        </svg>
+                        <span>Hear It</span>
+                    </button>
+
+                    <button id="toggleGuideBtn" class="btn-bounce bg-violet-100 hover:bg-violet-200 text-violet-700 font-display font-semibold text-sm sm:text-base px-3.5 py-2 rounded-2xl border-b-4 border-violet-300 flex items-center gap-1.5 shadow-sm" title="Show or hide tracing guide">
+                        <svg id="eyeIconOpen" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                        </svg>
+                        <svg id="eyeIconClosed" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>
+                        </svg>
+                        <span id="guideLabel" class="hidden sm:inline">Guide: ON</span>
+                    </button>
+                </div>
+
+                <!-- Right: Clear Eraser -->
+                <button id="clearBtn" class="btn-bounce bg-rose-100 hover:bg-rose-200 text-rose-700 font-display font-semibold text-sm sm:text-base px-4 py-2 rounded-2xl border-b-4 border-rose-300 flex items-center gap-1.5 shadow-sm" title="Erase canvas">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    <span>Clear</span>
+                </button>
+            </div>
+
+            <!-- Encouraging Prompt Banner & Live Bounds Feedback -->
+            <div id="promptBanner" class="flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-2 transition-colors duration-200 bg-sky-50 border-sky-200 text-sky-900">
+                <div class="flex items-center gap-2 font-display font-semibold text-sm sm:text-base">
+                    <span id="promptEmoji" class="text-xl leading-none">🧭</span>
+                    <span id="promptText">Follow the arrows and keep your crayon inside the outline!</span>
+                </div>
+                <button id="legendToggleBtn" class="text-xs font-extrabold uppercase tracking-wider text-sky-700 bg-white/80 hover:bg-white px-2.5 py-1 rounded-full border border-sky-200 transition-colors shrink-0">
+                    How to earn ⭐
+                </button>
+            </div>
+
+            <!-- Collapsible "How to Earn Stars" Legend -->
+            <div id="starLegend" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2 bg-amber-50/90 border-2 border-amber-200 rounded-2xl p-2.5 text-xs font-bold text-slate-700">
+                <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-2 border border-amber-100">
+                    <span class="text-amber-400 text-sm tracking-tight shrink-0">★☆☆</span>
+                    <span><b>1 Star:</b> Great try! (Start tracing!)</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-2 border border-amber-100">
+                    <span class="text-amber-400 text-sm tracking-tight shrink-0">★★☆</span>
+                    <span><b>2 Stars:</b> Awesome! (Order ≥ 45%, Inside ≥ 45%)</span>
+                </div>
+                <div class="flex items-center gap-2 bg-white rounded-xl px-3 py-2 border border-amber-100">
+                    <span class="text-amber-400 text-sm tracking-tight shrink-0">★★★</span>
+                    <span><b>3 Stars:</b> Superstar! (Order ≥ 70%, Inside ≥ 70%)</span>
+                </div>
+            </div>
+
+            <!-- Interactive Tracing Canvas Container -->
+            <div id="canvasWrapper" class="relative w-full h-[300px] sm:h-[380px] md:h-[420px] rounded-3xl overflow-hidden border-4 border-sky-200 bg-[#FFFEFA] shadow-inner">
+                <!-- Background Guide Canvas (lined paper + dotted letter + stroke arrows) -->
+                <canvas id="guideCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+                <!-- Foreground Interactive Drawing Canvas -->
+                <canvas id="drawingCanvas" class="absolute inset-0 w-full h-full"></canvas>
+
+                <!-- Completed Star Indicator in Corner of Canvas -->
+                <div id="canvasCompletedBadge" class="absolute top-3 right-3 hidden pointer-events-none">
+                    <div class="bg-amber-300/95 text-amber-900 border-2 border-white shadow-md rounded-full px-3 py-1 flex items-center gap-1 animate-star-pop">
+                        <span id="canvasBadgeStars" class="text-sm leading-none tracking-tight">★★★</span>
+                        <span class="font-display font-bold text-xs sm:text-sm">Best</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Crayon Color Picker & Brush Size -->
+            <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-50 rounded-2xl p-2.5 sm:px-4 border border-slate-200/80">
+                <!-- Color Swatches -->
+                <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mr-1 hidden sm:inline">Crayon:</span>
+                    <button data-color="#EF4444" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-red-500 border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Red crayon"></button>
+                    <button data-color="#F97316" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-orange-500 border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Orange crayon"></button>
+                    <button data-color="#22C55E" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-green-500 border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Green crayon"></button>
+                    <button data-color="#3B82F6" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-blue-500 border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Blue crayon"></button>
+                    <button data-color="#A855F7" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-purple-500 border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Purple crayon"></button>
+                    <button data-color="rainbow" class="color-btn btn-bounce w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-rainbow border-4 border-white shadow-md ring-2 ring-transparent" aria-label="Rainbow crayon" title="Rainbow Mode!"></button>
+                </div>
+
+                <!-- Brush Size Toggle -->
+                <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 shadow-sm">
+                    <button data-size="14" class="size-btn btn-bounce w-9 h-9 rounded-lg flex items-center justify-center transition-colors" title="Medium brush">
+                        <span class="w-3 h-3 rounded-full bg-slate-600 block"></span>
+                    </button>
+                    <button data-size="22" class="size-btn btn-bounce w-9 h-9 rounded-lg flex items-center justify-center transition-colors" title="Big brush">
+                        <span class="w-5 h-5 rounded-full bg-slate-600 block"></span>
+                    </button>
+                    <button data-size="32" class="size-btn btn-bounce w-9 h-9 rounded-lg flex items-center justify-center transition-colors" title="Jumbo brush">
+                        <span class="w-7 h-7 rounded-full bg-slate-600 block"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bottom Navigation & Celebrate Row -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-4 pt-1">
+                <button id="prevBtn" class="btn-bounce bg-amber-100 hover:bg-amber-200 text-amber-800 font-display font-bold text-base sm:text-xl py-3 sm:py-3.5 px-3 rounded-2xl border-b-4 border-amber-300 shadow-sm flex items-center justify-center gap-1.5">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>Prev</span>
+                </button>
+
+                <button id="doneBtn" class="btn-bounce bg-gradient-to-b from-emerald-400 to-emerald-500 hover:from-emerald-500 hover:to-emerald-600 text-white font-display font-bold text-base sm:text-xl py-3 sm:py-3.5 px-3 rounded-2xl border-b-4 border-emerald-700 shadow-md flex items-center justify-center gap-1.5">
+                    <span class="text-xl sm:text-2xl">⭐</span>
+                    <span>Done!</span>
+                </button>
+
+                <button id="nextBtn" class="btn-bounce bg-amber-100 hover:bg-amber-200 text-amber-800 font-display font-bold text-base sm:text-xl py-3 sm:py-3.5 px-3 rounded-2xl border-b-4 border-amber-300 shadow-sm flex items-center justify-center gap-1.5">
+                    <span>Next</span>
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+                    </svg>
+                </button>
+            </div>
+        </main>
+
+        <!-- Small Footer with Reset Option -->
+        <footer class="flex items-center justify-center gap-3 text-xs font-bold text-slate-400 pb-2">
+            <span>Progress saves automatically on this device.</span>
+            <button id="resetProgressBtn" class="underline hover:text-rose-500 transition-colors">Reset stars</button>
+        </footer>
+    </div>
+
+    <!-- Custom In-Page Confirmation Modal for Resetting Stars (No confirm/alert) -->
+    <div id="resetModal" class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl border-4 border-amber-200 text-center">
+            <div class="text-4xl mb-2">🌟</div>
+            <h2 class="font-display text-2xl font-bold text-slate-800 mb-2">Reset all stars?</h2>
+            <p class="text-slate-500 font-semibold text-sm mb-5">This will clear all your practiced stars so you can start fresh.</p>
+            <div class="flex gap-3 justify-center">
+                <button id="cancelResetBtn" class="btn-bounce flex-1 bg-slate-100 text-slate-700 font-display font-bold py-2.5 rounded-2xl border-b-4 border-slate-300">Keep Stars</button>
+                <button id="confirmResetBtn" class="btn-bounce flex-1 bg-rose-500 text-white font-display font-bold py-2.5 rounded-2xl border-b-4 border-rose-700">Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Transparent 1–3 Star Celebration & Score Modal -->
+    <div id="scoreModal" class="fixed inset-0 bg-slate-900/45 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-[2rem] p-6 max-w-md w-full shadow-2xl border-4 border-amber-300 text-center relative">
+            <div id="scoreStarsRow" class="flex items-center justify-center gap-2 text-5xl mb-2">
+                <!-- Stars injected via JS -->
+            </div>
+            <h2 id="scoreTitle" class="font-display text-3xl font-bold text-slate-800">Superstar!</h2>
+            <p id="scoreSubtitle" class="text-sm font-bold text-slate-500 mb-4">You practiced the letter A!</p>
+
+            <!-- Stroke Order & Accuracy Progress Bars -->
+            <div class="space-y-3 bg-slate-50 rounded-2xl p-4 border border-slate-200 text-left mb-4">
+                <div>
+                    <div class="flex justify-between text-sm font-bold text-slate-700 mb-1">
+                        <span>Stroke Order (1, 2, 3...)</span>
+                        <span id="orderPctLabel" class="text-sky-600">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="orderBar" class="h-full bg-gradient-to-r from-sky-400 to-blue-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-sm font-bold text-slate-700 mb-1">
+                        <span>Inside the Lines</span>
+                        <span id="accuracyPctLabel" class="text-emerald-600">0%</span>
+                    </div>
+                    <div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div id="accuracyBar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Clear Threshold Guide -->
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold text-slate-500 mb-5">
+                <div class="bg-amber-50 rounded-xl p-1.5 border border-amber-100">
+                    <div class="text-amber-500">★☆☆</div>
+                    <div>Good try!</div>
+                </div>
+                <div class="bg-amber-50 rounded-xl p-1.5 border border-amber-100">
+                    <div class="text-amber-500">★★☆</div>
+                    <div>45%+ both</div>
+                </div>
+                <div class="bg-amber-50 rounded-xl p-1.5 border border-amber-100">
+                    <div class="text-amber-500">★★★</div>
+                    <div>70%+ both</div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="tryAgainBtn" class="btn-bounce flex-1 bg-sky-100 hover:bg-sky-200 text-sky-800 font-display font-bold py-3 rounded-2xl border-b-4 border-sky-300">Try Again</button>
+                <button id="nextFromModalBtn" class="btn-bounce flex-1 bg-gradient-to-b from-emerald-400 to-emerald-500 text-white font-display font-bold py-3 rounded-2xl border-b-4 border-emerald-700">Next ➔</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            const CATEGORIES = {
+                upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split(''),
+                lower: 'abcdefghijklmnopqrstuvwxyz'.split(''),
+                numbers: '0123456789'.split('')
+            };
+
+            const STORAGE_KEY = 'sunny_trace_completed_v2';
+
+            /**
+             * Multi-stroke normalized vector path data (0..100 box) for A-Z, a-z, and 0-9.
+             * Each character has an array of strokes; each stroke is an array of [x, y] points.
+             * Used to draw colorful numbered start dots (1, 2, 3...) and directional arrowheads.
+             */
+            const STROKE_PATHS = {
+                // Uppercase A-Z
+                'A': [[[50,12],[18,88]], [[50,12],[82,88]], [[30,60],[70,60]]],
+                'B': [[[26,14],[26,86]], [[26,14],[62,14],[74,24],[74,36],[62,48],[26,48]], [[26,48],[66,48],[78,60],[78,74],[66,86],[26,86]]],
+                'C': [[[76,26],[60,14],[40,14],[24,30],[20,50],[24,70],[40,86],[60,86],[76,74]]],
+                'D': [[[26,14],[26,86]], [[26,14],[56,14],[74,28],[78,50],[74,72],[56,86],[26,86]]],
+                'E': [[[72,14],[28,14],[28,86],[72,86]], [[28,48],[64,48]]],
+                'F': [[[72,14],[28,14],[28,86]], [[28,48],[64,48]]],
+                'G': [[[76,26],[60,14],[40,14],[24,30],[20,50],[24,70],[40,86],[62,86],[76,70],[76,52],[54,52]]],
+                'H': [[[26,14],[26,86]], [[74,14],[74,86]], [[26,50],[74,50]]],
+                'I': [[[32,14],[68,14]], [[50,14],[50,86]], [[32,86],[68,86]]],
+                'J': [[[36,14],[70,14]], [[60,14],[60,68],[50,84],[36,86],[24,74]]],
+                'K': [[[26,14],[26,86]], [[74,14],[26,50]], [[36,44],[76,86]]],
+                'L': [[[28,14],[28,86],[74,86]]],
+                'M': [[[18,86],[18,14],[50,58],[82,14],[82,86]]],
+                'N': [[[24,86],[24,14],[76,86],[76,14]]],
+                'O': [[[50,14],[28,24],[18,50],[28,76],[50,86],[72,76],[82,50],[72,24],[50,14]]],
+                'P': [[[26,14],[26,86]], [[26,14],[62,14],[76,24],[76,38],[62,50],[26,50]]],
+                'Q': [[[50,14],[28,24],[18,50],[28,76],[50,86],[72,76],[82,50],[72,24],[50,14]], [[58,64],[84,88]]],
+                'R': [[[26,14],[26,86]], [[26,14],[62,14],[76,24],[76,38],[62,50],[26,50]], [[50,50],[78,86]]],
+                'S': [[[74,24],[58,14],[40,14],[26,24],[26,38],[40,48],[62,52],[76,64],[74,78],[56,86],[36,86],[22,74]]],
+                'T': [[[18,14],[82,14]], [[50,14],[50,86]]],
+                'U': [[[24,14],[24,62],[36,82],[50,86],[64,82],[76,62],[76,14]]],
+                'V': [[[18,14],[50,86],[82,14]]],
+                'W': [[[12,14],[28,86],[50,36],[72,86],[88,14]]],
+                'X': [[[22,14],[78,86]], [[78,14],[22,86]]],
+                'Y': [[[20,14],[50,50]], [[80,14],[50,50],[50,86]]],
+                'Z': [[[22,14],[78,14],[22,86],[78,86]]],
+
+                // Lowercase a-z
+                'a': [[[70,42],[54,32],[36,36],[26,54],[28,74],[44,86],[62,82],[70,66]], [[70,34],[70,86]]],
+                'b': [[[28,12],[28,86]], [[28,46],[46,34],[66,38],[76,56],[72,76],[54,86],[28,76]]],
+                'c': [[[72,44],[58,34],[40,34],[26,50],[26,70],[40,86],[58,86],[72,76]]],
+                'd': [[[72,12],[72,86]], [[72,46],[54,34],[34,38],[24,56],[28,76],[46,86],[72,76]]],
+                'e': [[[26,60],[74,60],[72,44],[56,34],[38,34],[26,48],[26,70],[40,86],[60,86],[72,76]]],
+                'f': [[[68,18],[54,12],[44,22],[44,86]], [[28,40],[64,40]]],
+                'g': [[[72,42],[56,34],[38,36],[26,54],[30,72],[48,80],[72,68]], [[72,34],[72,84],[60,96],[40,96],[28,88]]],
+                'h': [[[28,12],[28,86]], [[28,50],[46,34],[64,34],[72,48],[72,86]]],
+                'i': [[[50,36],[50,86]], [[50,18],[50,22]]],
+                'j': [[[56,36],[56,82],[46,95],[32,94],[24,86]], [[56,18],[56,22]]],
+                'k': [[[28,12],[28,86]], [[68,36],[28,64]], [[42,56],[72,86]]],
+                'l': [[[50,12],[50,86]]],
+                'm': [[[16,36],[16,86]], [[16,48],[30,34],[44,36],[50,50],[50,86]], [[50,48],[64,34],[78,36],[84,50],[84,86]]],
+                'n': [[[28,36],[28,86]], [[28,50],[46,34],[64,34],[72,50],[72,86]]],
+                'o': [[[50,34],[32,42],[24,60],[32,78],[50,86],[68,78],[76,60],[68,42],[50,34]]],
+                'p': [[[28,36],[28,96]], [[28,46],[46,34],[64,38],[74,56],[70,74],[52,84],[28,74]]],
+                'q': [[[72,36],[72,96]], [[72,46],[54,34],[34,38],[24,56],[28,74],[48,84],[72,74]]],
+                'r': [[[32,36],[32,86]], [[32,52],[48,36],[66,36]]],
+                's': [[[68,42],[54,34],[38,34],[28,44],[34,54],[54,60],[70,68],[66,80],[50,86],[32,84],[24,76]]],
+                't': [[[46,16],[46,76],[56,86],[68,84]], [[28,38],[66,38]]],
+                'u': [[[28,36],[28,68],[38,84],[54,84],[70,70]], [[70,36],[70,86]]],
+                'v': [[[24,36],[50,86],[76,36]]],
+                'w': [[[14,36],[30,86],[50,46],[70,86],[86,36]]],
+                'x': [[[26,36],[74,86]], [[74,36],[26,86]]],
+                'y': [[[26,36],[50,74]], [[74,36],[40,94],[26,96]]],
+                'z': [[[26,36],[74,36],[26,86],[74,86]]],
+
+                // Numbers 0-9
+                '0': [[[50,14],[28,24],[20,50],[28,76],[50,86],[72,76],[80,50],[72,24],[50,14]]],
+                '1': [[[36,28],[52,14],[52,86]], [[34,86],[70,86]]],
+                '2': [[[24,30],[36,16],[56,14],[74,24],[74,40],[56,56],[24,86],[78,86]]],
+                '3': [[[26,24],[44,14],[66,18],[74,32],[64,46],[46,48]], [[46,48],[68,52],[78,66],[70,82],[48,86],[26,76]]],
+                '4': [[[62,14],[22,60],[78,60]], [[62,14],[62,86]]],
+                '5': [[[72,14],[32,14],[28,46],[52,42],[72,50],[76,68],[64,84],[42,86],[24,74]]],
+                '6': [[[68,18],[50,14],[30,26],[22,52],[26,74],[46,86],[68,80],[76,62],[66,46],[44,44],[26,58]]],
+                '7': [[[22,14],[78,14],[40,86]]],
+                '8': [[[50,46],[32,38],[30,22],[50,14],[70,22],[68,38],[50,46],[28,58],[26,76],[50,86],[74,76],[72,58],[50,46]]],
+                '9': [[[72,38],[60,52],[40,54],[24,42],[24,24],[42,14],[62,18],[74,34],[72,62],[58,82],[36,86]]]
+            };
+
+            const NUMBER_WORDS = {
+                '0': 'Zero', '1': 'One', '2': 'Two', '3': 'Three', '4': 'Four',
+                '5': 'Five', '6': 'Six', '7': 'Seven', '8': 'Eight', '9': 'Nine'
+            };
+
+            const PRAISE_PHRASES = [
+                'Awesome Job!', 'Way to Go!', 'You Did It!', 'Super Star!', 'Hooray!'
+            ];
+
+            // --- App State ---
+            let state = {
+                category: 'upper',
+                charIndex: 0,
+                color: '#3B82F6', // Default friendly blue
+                brushSize: 22,
+                showGuide: true,
+                rainbowHue: 0,
+                completed: loadCompleted()
+            };
+
+            // Drawing state
+            let isDrawing = false;
+            let lastX = 0;
+            let lastY = 0;
+            let recordedStrokes = [];
+            let currentStrokePoints = null;
+            const guideCanvas = document.getElementById('guideCanvas');
+            const guideCtx = guideCanvas.getContext('2d');
+            const drawingCanvas = document.getElementById('drawingCanvas');
+            const drawCtx = drawingCanvas.getContext('2d');
+            const canvasWrapper = document.getElementById('canvasWrapper');
+
+            // Offscreen mask canvas for real-time bounds feedback & scoring
+            const maskCanvas = document.createElement('canvas');
+            const maskCtx = maskCanvas.getContext('2d', { willReadFrequently: true });
+            const maskStrictCanvas = document.createElement('canvas');
+            const maskStrictCtx = maskStrictCanvas.getContext('2d', { willReadFrequently: true });
+
+            const confettiCanvas = document.getElementById('confettiCanvas');
+            const confettiCtx = confettiCanvas.getContext('2d');
+
+            const categoryTabs = document.querySelectorAll('.category-tab');
+            const characterSelector = document.getElementById('characterSelector');
+            const colorBtns = document.querySelectorAll('.color-btn');
+            const sizeBtns = document.querySelectorAll('.size-btn');
+
+            const hearBtn = document.getElementById('hearBtn');
+            const toggleGuideBtn = document.getElementById('toggleGuideBtn');
+            const guideLabel = document.getElementById('guideLabel');
+            const eyeIconOpen = document.getElementById('eyeIconOpen');
+            const eyeIconClosed = document.getElementById('eyeIconClosed');
+            const clearBtn = document.getElementById('clearBtn');
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const doneBtn = document.getElementById('doneBtn');
+
+            const promptBanner = document.getElementById('promptBanner');
+            const promptEmoji = document.getElementById('promptEmoji');
+            const promptText = document.getElementById('promptText');
+            const legendToggleBtn = document.getElementById('legendToggleBtn');
+            const starLegend = document.getElementById('starLegend');
+
+            const totalStarsCount = document.getElementById('totalStarsCount');
+            const canvasCompletedBadge = document.getElementById('canvasCompletedBadge');
+            const canvasBadgeStars = document.getElementById('canvasBadgeStars');
+            const toastBanner = document.getElementById('toastBanner');
+            const toastText = document.getElementById('toastText');
+
+            const resetProgressBtn = document.getElementById('resetProgressBtn');
+            const resetModal = document.getElementById('resetModal');
+            const cancelResetBtn = document.getElementById('cancelResetBtn');
+            const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+            const scoreModal = document.getElementById('scoreModal');
+            const scoreStarsRow = document.getElementById('scoreStarsRow');
+            const scoreTitle = document.getElementById('scoreTitle');
+            const scoreSubtitle = document.getElementById('scoreSubtitle');
+            const orderPctLabel = document.getElementById('orderPctLabel');
+            const accuracyPctLabel = document.getElementById('accuracyPctLabel');
+            const orderBar = document.getElementById('orderBar');
+            const accuracyBar = document.getElementById('accuracyBar');
+            const tryAgainBtn = document.getElementById('tryAgainBtn');
+            const nextFromModalBtn = document.getElementById('nextFromModalBtn');
+
+            // Live out-of-bounds tracker
+            let outOfBoundsStreak = 0;
+            let feedbackResetTimer = null;
+
+            // --- Persistence Helpers (stores 1–3 stars per character) ---
+            function loadCompleted() {
+                try {
+                    const saved = localStorage.getItem(STORAGE_KEY);
+                    if (saved) return JSON.parse(saved);
+                    // Migrate old v1 boolean stars to 1 star if present
+                    const old = localStorage.getItem('sunny_trace_completed_v1');
+                    if (old) {
+                        const parsed = JSON.parse(old);
+                        const migrated = {};
+                        Object.keys(parsed).forEach(k => {
+                            if (parsed[k]) migrated[k] = 1;
+                        });
+                        return migrated;
+                    }
+                    return {};
+                } catch (err) {
+                    return {};
+                }
+            }
+
+            function saveCompleted() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.completed));
+                } catch (err) {}
+            }
+
+            function getCurrentChar() {
+                return CATEGORIES[state.category][state.charIndex];
+            }
+
+            function getCharKey(category, char) {
+                return `${category}:${char}`;
+            }
+
+            function getEarnedStars(category, char) {
+                const val = state.completed[getCharKey(category, char)];
+                return typeof val === 'number' ? val : (val ? 1 : 0);
+            }
+
+            function formatStarsText(count) {
+                return '★'.repeat(count) + '☆'.repeat(Math.max(0, 3 - count));
+            }
+
+            function updateTotalStars() {
+                const total = Object.values(state.completed).reduce((sum, val) => {
+                    return sum + (typeof val === 'number' ? val : (val ? 1 : 0));
+                }, 0);
+                totalStarsCount.textContent = total;
+            }
+
+            // --- Sound Effects (Tone.js) ---
+            let synth = null;
+            function playCelebrationChime() {
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.02, decay: 0.15, sustain: 0.2, release: 0.6 }
+                        }).toDestination();
+                        synth.volume.value = -8;
+                    }
+                    const now = Tone.now();
+                    synth.triggerAttackRelease('C5', '8n', now);
+                    synth.triggerAttackRelease('E5', '8n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.2);
+                    synth.triggerAttackRelease('C6', '4n', now + 0.32);
+                } catch (err) {
+                    // Fail silently if audio is blocked
+                }
+            }
+
+            function playPopSound() {
+                try {
+                    if (typeof Tone === 'undefined') return;
+                    if (Tone.context.state !== 'running') {
+                        Tone.start();
+                    }
+                    if (!synth) {
+                        synth = new Tone.PolySynth(Tone.Synth, {
+                            oscillator: { type: 'triangle' },
+                            envelope: { attack: 0.01, decay: 0.08, sustain: 0, release: 0.1 }
+                        }).toDestination();
+                        synth.volume.value = -14;
+                    }
+                    synth.triggerAttackRelease('G5', '32n');
+                } catch (err) {}
+            }
+
+            // --- Speech Synthesis ---
+            function speakCurrentChar() {
+                const char = getCurrentChar();
+                let phrase = char;
+                if (state.category === 'numbers') {
+                    phrase = NUMBER_WORDS[char] || char;
+                } else {
+                    phrase = char.toUpperCase();
+                }
+
+                try {
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.cancel();
+                        const utterance = new SpeechSynthesisUtterance(phrase);
+                        utterance.lang = 'en-US';
+                        utterance.rate = 0.85; // Gentle pace for preschoolers
+                        utterance.pitch = 1.1; // Friendly cheerful tone
+                        window.speechSynthesis.speak(utterance);
+                    }
+                } catch (err) {
+                    // Speech not available
+                }
+            }
+
+            // --- Canvas Sizing & Drawing ---
+            function resizeCanvases() {
+                const rect = canvasWrapper.getBoundingClientRect();
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                // Save existing drawing before resize
+                const tempCanvas = document.createElement('canvas');
+                tempCanvas.width = drawingCanvas.width;
+                tempCanvas.height = drawingCanvas.height;
+                if (drawingCanvas.width > 0 && drawingCanvas.height > 0) {
+                    tempCanvas.getContext('2d').drawImage(drawingCanvas, 0, 0);
+                }
+
+                // Set crisp logical & backing sizes
+                [guideCanvas, drawingCanvas].forEach(c => {
+                    c.width = Math.max(1, Math.floor(rect.width * dpr));
+                    c.height = Math.max(1, Math.floor(rect.height * dpr));
+                });
+
+                // Offscreen masks at 1x logical resolution for fast pixel checks
+                maskCanvas.width = Math.max(1, Math.floor(rect.width));
+                maskCanvas.height = Math.max(1, Math.floor(rect.height));
+                maskStrictCanvas.width = maskCanvas.width;
+                maskStrictCanvas.height = maskCanvas.height;
+
+                guideCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                drawCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                // Restore drawing scaled proportionally
+                if (tempCanvas.width > 0 && tempCanvas.height > 0) {
+                    drawCtx.drawImage(tempCanvas, 0, 0, rect.width, rect.height);
+                }
+
+                // Resize confetti overlay
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+
+                renderGuide();
+            }
+
+            /**
+             * Builds two offscreen masks for the current character:
+             * 1. maskStrictCanvas: the core thick outline used to measure Tracing Coverage %
+             * 2. maskCanvas: a generous tolerance band used for real-time bounds checks & Accuracy %
+             */
+            function renderHitMasks(w, h, char, fontSize, yOffset) {
+                maskStrictCtx.clearRect(0, 0, w, h);
+                maskCtx.clearRect(0, 0, w, h);
+
+                const drawCharMask = (ctx, strokeWidth) => {
+                    ctx.save();
+                    ctx.font = `700 ${fontSize}px 'Fredoka', 'Nunito', sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.lineJoin = 'round';
+                    ctx.lineCap = 'round';
+                    ctx.fillStyle = '#000';
+                    ctx.strokeStyle = '#000';
+                    ctx.lineWidth = strokeWidth;
+                    ctx.fillText(char, w / 2, yOffset);
+                    ctx.strokeText(char, w / 2, yOffset);
+                    ctx.restore();
+                };
+
+                drawCharMask(maskStrictCtx, Math.max(8, fontSize * 0.04));
+                drawCharMask(maskCtx, Math.max(26, fontSize * 0.14)); // Preschool-friendly tolerance zone
+            }
+
+            /**
+             * Draws colorful stroke-direction arrows, dashed paths, and green numbered start dots.
+             */
+            function renderStrokeArrows(ctx, char, w, h, fontSize, yOffset) {
+                const strokes = STROKE_PATHS[char];
+                if (!strokes || !strokes.length) return;
+
+                // Map normalized [0..100] coordinates onto the rendered character box
+                const boxH = fontSize * 0.78;
+                const boxW = boxH * 0.92;
+                const originX = (w - boxW) / 2;
+                const originY = yOffset - boxH / 2 - fontSize * 0.02;
+
+                const toCanvas = ([nx, ny]) => ({
+                    x: originX + (nx / 100) * boxW,
+                    y: originY + (ny / 100) * boxH
+                });
+
+                // 1. Draw all dashed directional guide lines and arrowheads first
+                strokes.forEach((pts) => {
+                    if (pts.length < 2) return;
+                    const mapped = pts.map(toCanvas);
+
+                    // Subtle dashed directional guide line along the stroke
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.strokeStyle = 'rgba(14, 165, 233, 0.55)';
+                    ctx.lineWidth = 3.5;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.setLineDash([7, 7]);
+                    ctx.moveTo(mapped[0].x, mapped[0].y);
+                    for (let i = 1; i < mapped.length; i++) {
+                        ctx.lineTo(mapped[i].x, mapped[i].y);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // Draw directional arrowhead near the end (and midpoint for long strokes)
+                    const drawArrowhead = (p1, p2) => {
+                        const dx = p2.x - p1.x;
+                        const dy = p2.y - p1.y;
+                        const len = Math.hypot(dx, dy);
+                        if (len < 12) return;
+                        const angle = Math.atan2(dy, dx);
+                        const ax = p1.x + dx * 0.65;
+                        const ay = p1.y + dy * 0.65;
+                        const headLen = Math.max(10, fontSize * 0.045);
+
+                        ctx.save();
+                        ctx.translate(ax, ay);
+                        ctx.rotate(angle);
+                        ctx.beginPath();
+                        ctx.moveTo(headLen * 0.6, 0);
+                        ctx.lineTo(-headLen * 0.6, -headLen * 0.55);
+                        ctx.lineTo(-headLen * 0.35, 0);
+                        ctx.lineTo(-headLen * 0.6, headLen * 0.55);
+                        ctx.closePath();
+                        ctx.fillStyle = '#0284C7';
+                        ctx.fill();
+                        ctx.restore();
+                    };
+
+                    if (mapped.length === 2) {
+                        drawArrowhead(mapped[0], mapped[1]);
+                    } else {
+                        for (let i = 0; i < mapped.length - 1; i++) {
+                            if (i === 0 || i === mapped.length - 2 || i % 2 === 0) {
+                                drawArrowhead(mapped[i], mapped[i + 1]);
+                            }
+                        }
+                    }
+                });
+
+                // 2. Draw green starting dots, nudging any overlapping start badges along their
+                //    stroke direction so 1, 2, 3... are all clearly visible side by side
+                const r = Math.max(11, fontSize * 0.052);
+                const placedDots = [];
+
+                strokes.forEach((pts, strokeIdx) => {
+                    if (pts.length < 2) return;
+                    const p0 = toCanvas(pts[0]);
+                    const p1 = toCanvas(pts[1]);
+
+                    // Check if an earlier dot already occupies this spot
+                    const overlapCount = placedDots.filter(d => Math.hypot(d.x - p0.x, d.y - p0.y) < r * 1.8).length;
+                    let drawX = p0.x;
+                    let drawY = p0.y;
+
+                    if (overlapCount > 0) {
+                        const dx = p1.x - p0.x;
+                        const dy = p1.y - p0.y;
+                        const len = Math.hypot(dx, dy) || 1;
+                        const offsetDist = r * 2.1 * overlapCount;
+                        drawX = p0.x + (dx / len) * offsetDist;
+                        drawY = p0.y + (dy / len) * offsetDist;
+                    }
+
+                    placedDots.push({ x: drawX, y: drawY });
+
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.arc(drawX, drawY, r, 0, Math.PI * 2);
+                    ctx.fillStyle = '#10B981';
+                    ctx.fill();
+                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.stroke();
+
+                    ctx.font = `700 ${Math.round(r * 1.15)}px 'Fredoka', sans-serif`;
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText(String(strokeIdx + 1), drawX, drawY + 0.5);
+                    ctx.restore();
+                });
+            }
+
+            function renderGuide() {
+                const rect = canvasWrapper.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+
+                guideCtx.clearRect(0, 0, w, h);
+
+                // 1. Draw gentle preschool lined-paper background
+                const topY = h * 0.2;
+                const midY = h * 0.5;
+                const baseY = h * 0.8;
+
+                guideCtx.fillStyle = 'rgba(224, 242, 254, 0.35)';
+                guideCtx.fillRect(0, midY, w, baseY - midY);
+
+                guideCtx.beginPath();
+                guideCtx.strokeStyle = '#93C5FD';
+                guideCtx.lineWidth = 3;
+                guideCtx.setLineDash([]);
+                guideCtx.moveTo(0, topY);
+                guideCtx.lineTo(w, topY);
+                guideCtx.stroke();
+
+                guideCtx.beginPath();
+                guideCtx.strokeStyle = '#BAE6FD';
+                guideCtx.lineWidth = 3;
+                guideCtx.setLineDash([12, 12]);
+                guideCtx.moveTo(0, midY);
+                guideCtx.lineTo(w, midY);
+                guideCtx.stroke();
+
+                guideCtx.beginPath();
+                guideCtx.strokeStyle = '#FCA5A5';
+                guideCtx.lineWidth = 3.5;
+                guideCtx.setLineDash([]);
+                guideCtx.moveTo(0, baseY);
+                guideCtx.lineTo(w, baseY);
+                guideCtx.stroke();
+
+                const char = getCurrentChar();
+                const fontSize = Math.min(h * 0.72, w * 0.65);
+                const yOffset = state.category === 'lower' ? h * 0.50 : h * 0.51;
+
+                // Always update offscreen hit masks for live bounds feedback & scoring
+                renderHitMasks(Math.floor(w), Math.floor(h), char, fontSize, yOffset);
+
+                // 2. Draw large dashed/dotted character guide + stroke arrows if enabled
+                if (!state.showGuide) return;
+
+                guideCtx.save();
+                guideCtx.font = `700 ${fontSize}px 'Fredoka', 'Nunito', sans-serif`;
+                guideCtx.textAlign = 'center';
+                guideCtx.textBaseline = 'middle';
+
+                guideCtx.fillStyle = 'rgba(203, 213, 225, 0.28)';
+                guideCtx.fillText(char, w / 2, yOffset);
+
+                guideCtx.strokeStyle = '#94A3B8';
+                guideCtx.lineWidth = Math.max(4, fontSize * 0.022);
+                guideCtx.lineJoin = 'round';
+                guideCtx.lineCap = 'round';
+                guideCtx.setLineDash([Math.max(8, fontSize * 0.035), Math.max(10, fontSize * 0.045)]);
+                guideCtx.strokeText(char, w / 2, yOffset);
+                guideCtx.restore();
+
+                // 3. Draw numbered stroke-direction arrows on top
+                renderStrokeArrows(guideCtx, char, w, h, fontSize, yOffset);
+            }
+
+            // --- Live "Stay Inside the Lines" Feedback ---
+            function setPromptState(mode) {
+                if (mode === 'warning') {
+                    promptBanner.className = 'flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-2 transition-colors duration-200 bg-amber-50 border-amber-300 text-amber-900';
+                    promptEmoji.textContent = '💛';
+                    promptText.textContent = "Oops, try staying inside the lines! You've got this!";
+                } else if (mode === 'good') {
+                    promptBanner.className = 'flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-2 transition-colors duration-200 bg-emerald-50 border-emerald-200 text-emerald-900';
+                    promptEmoji.textContent = '✨';
+                    promptText.textContent = 'Great tracing! Keep following the arrows!';
+                } else {
+                    promptBanner.className = 'flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-2.5 border-2 transition-colors duration-200 bg-sky-50 border-sky-200 text-sky-900';
+                    promptEmoji.textContent = '🧭';
+                    promptText.textContent = 'Follow the arrows and keep your crayon inside the outline!';
+                }
+            }
+
+            function checkPointBounds(x, y) {
+                const ix = Math.round(x);
+                const iy = Math.round(y);
+                if (ix < 0 || iy < 0 || ix >= maskCanvas.width || iy >= maskCanvas.height) return;
+                const alpha = maskCtx.getImageData(ix, iy, 1, 1).data[3];
+                if (alpha === 0) {
+                    outOfBoundsStreak++;
+                    if (outOfBoundsStreak >= 5) {
+                        setPromptState('warning');
+                        clearTimeout(feedbackResetTimer);
+                        feedbackResetTimer = setTimeout(() => setPromptState('default'), 2600);
+                    }
+                } else {
+                    outOfBoundsStreak = 0;
+                    setPromptState('good');
+                    clearTimeout(feedbackResetTimer);
+                    feedbackResetTimer = setTimeout(() => setPromptState('default'), 1800);
+                }
+            }
+
+            function clearDrawing() {
+                const rect = canvasWrapper.getBoundingClientRect();
+                drawCtx.clearRect(0, 0, rect.width, rect.height);
+                recordedStrokes = [];
+                currentStrokePoints = null;
+                outOfBoundsStreak = 0;
+                setPromptState('default');
+            }
+
+            // --- Pointer Drawing Handlers (Mouse + Touch unified) ---
+            function getPointerPos(e) {
+                const rect = drawingCanvas.getBoundingClientRect();
+                return {
+                    x: e.clientX - rect.left,
+                    y: e.clientY - rect.top
+                };
+            }
+
+            function startStroke(e) {
+                if (e.button !== undefined && e.button !== 0) return;
+                e.preventDefault();
+                drawingCanvas.setPointerCapture(e.pointerId);
+                isDrawing = true;
+                const pos = getPointerPos(e);
+                lastX = pos.x;
+                lastY = pos.y;
+                currentStrokePoints = [pos];
+
+                // Draw a friendly dot on tap
+                drawCtx.beginPath();
+                drawCtx.fillStyle = getActiveStrokeColor();
+                drawCtx.arc(pos.x, pos.y, state.brushSize / 2, 0, Math.PI * 2);
+                drawCtx.fill();
+                checkPointBounds(pos.x, pos.y);
+            }
+
+            function moveStroke(e) {
+                if (!isDrawing) return;
+                e.preventDefault();
+                const pos = getPointerPos(e);
+
+                drawCtx.beginPath();
+                drawCtx.strokeStyle = getActiveStrokeColor();
+                drawCtx.lineWidth = state.brushSize;
+                drawCtx.lineCap = 'round';
+                drawCtx.lineJoin = 'round';
+                drawCtx.moveTo(lastX, lastY);
+                drawCtx.lineTo(pos.x, pos.y);
+                drawCtx.stroke();
+
+                if (currentStrokePoints) {
+                    currentStrokePoints.push(pos);
+                }
+
+                checkPointBounds(pos.x, pos.y);
+                lastX = pos.x;
+                lastY = pos.y;
+            }
+
+            function endStroke(e) {
+                if (!isDrawing) return;
+                isDrawing = false;
+                if (currentStrokePoints && currentStrokePoints.length > 0) {
+                    recordedStrokes.push(currentStrokePoints);
+                    currentStrokePoints = null;
+                }
+                try {
+                    drawingCanvas.releasePointerCapture(e.pointerId);
+                } catch (err) {}
+            }
+
+            function getActiveStrokeColor() {
+                if (state.color === 'rainbow') {
+                    state.rainbowHue = (state.rainbowHue + 4) % 360;
+                    return `hsl(${state.rainbowHue}, 90%, 55%)`;
+                }
+                return state.color;
+            }
+
+            drawingCanvas.addEventListener('pointerdown', startStroke);
+            drawingCanvas.addEventListener('pointermove', moveStroke);
+            drawingCanvas.addEventListener('pointerup', endStroke);
+            drawingCanvas.addEventListener('pointercancel', endStroke);
+            drawingCanvas.addEventListener('pointerleave', endStroke);
+
+            // --- UI Rendering ---
+            function renderCategoryTabs() {
+                categoryTabs.forEach(tab => {
+                    const isActive = tab.dataset.category === state.category;
+                    if (isActive) {
+                        tab.className = 'category-tab btn-bounce font-display font-bold text-sm sm:text-lg py-2.5 sm:py-3 px-2 rounded-2xl border-b-4 shadow-md flex items-center justify-center gap-1.5 transition-colors bg-sky-500 text-white border-sky-700';
+                    } else {
+                        tab.className = 'category-tab btn-bounce font-display font-bold text-sm sm:text-lg py-2.5 sm:py-3 px-2 rounded-2xl border-b-4 shadow-sm flex items-center justify-center gap-1.5 transition-colors bg-white text-slate-600 border-slate-200 hover:bg-sky-50';
+                    }
+                });
+            }
+
+            function renderCharacterSelector() {
+                characterSelector.innerHTML = '';
+                const chars = CATEGORIES[state.category];
+
+                chars.forEach((char, idx) => {
+                    const btn = document.createElement('button');
+                    const active = idx === state.charIndex;
+                    const stars = getEarnedStars(state.category, char);
+
+                    btn.className = `relative btn-bounce shrink-0 w-12 h-14 sm:w-14 sm:h-16 rounded-2xl font-display font-bold text-xl sm:text-2xl border-b-4 flex flex-col items-center justify-center transition-colors ${
+                        active
+                            ? 'bg-amber-400 text-amber-950 border-amber-600 shadow-md scale-105'
+                            : stars > 0
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
+                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'
+                    }`;
+                    btn.innerHTML = `<span class="leading-none">${char}</span>`;
+                    btn.setAttribute('aria-label', `Practice ${char}, ${stars} stars earned`);
+
+                    if (stars > 0) {
+                        const badge = document.createElement('span');
+                        badge.className = 'text-[10px] sm:text-[11px] leading-none tracking-tighter text-amber-500 mt-1';
+                        badge.textContent = formatStarsText(stars);
+                        btn.appendChild(badge);
+                    }
+
+                    btn.addEventListener('click', () => {
+                        state.charIndex = idx;
+                        playPopSound();
+                        selectCharacter();
+                    });
+
+                    characterSelector.appendChild(btn);
+
+                    if (active) {
+                        requestAnimationFrame(() => {
+                            btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                        });
+                    }
+                });
+            }
+
+            function updateCompletedBadge() {
+                const stars = getEarnedStars(state.category, getCurrentChar());
+                if (stars > 0) {
+                    canvasBadgeStars.textContent = formatStarsText(stars);
+                    canvasCompletedBadge.classList.remove('hidden');
+                } else {
+                    canvasCompletedBadge.classList.add('hidden');
+                }
+            }
+
+            function selectCharacter() {
+                clearDrawing();
+                renderGuide();
+                renderCharacterSelector();
+                updateCompletedBadge();
+            }
+
+            function updateColorButtons() {
+                colorBtns.forEach(btn => {
+                    const active = btn.dataset.color === state.color;
+                    btn.classList.toggle('ring-slate-700', active);
+                    btn.classList.toggle('scale-110', active);
+                    btn.classList.toggle('ring-transparent', !active);
+                });
+            }
+
+            function updateSizeButtons() {
+                sizeBtns.forEach(btn => {
+                    const active = Number(btn.dataset.size) === state.brushSize;
+                    btn.classList.toggle('bg-sky-100', active);
+                    btn.classList.toggle('ring-2', active);
+                    btn.classList.toggle('ring-sky-400', active);
+                });
+            }
+
+            // --- Toast Celebration ---
+            let toastTimer = null;
+            function showToast(message) {
+                toastText.textContent = message;
+                toastBanner.classList.remove('hidden');
+                void toastBanner.offsetWidth;
+                toastBanner.classList.add('animate-toast');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastBanner.classList.remove('animate-toast');
+                    toastBanner.classList.add('hidden');
+                }, 2200);
+            }
+
+            // --- Confetti Celebration ---
+            function launchConfetti() {
+                const pieces = [];
+                const colors = ['#EF4444', '#F97316', '#EAB308', '#22C55E', '#3B82F6', '#A855F7', '#EC4899'];
+                for (let i = 0; i < 80; i++) {
+                    pieces.push({
+                        x: confettiCanvas.width / 2,
+                        y: confettiCanvas.height * 0.6,
+                        vx: (Math.random() - 0.5) * 14,
+                        vy: (Math.random() - 0.9) * 15,
+                        size: Math.random() * 8 + 5,
+                        color: colors[Math.floor(Math.random() * colors.length)],
+                        rot: Math.random() * Math.PI * 2,
+                        vRot: (Math.random() - 0.5) * 0.25
+                    });
+                }
+
+                let frame = 0;
+                function step() {
+                    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    pieces.forEach(p => {
+                        p.x += p.vx;
+                        p.y += p.vy;
+                        p.vy += 0.35;
+                        p.rot += p.vRot;
+                        confettiCtx.save();
+                        confettiCtx.translate(p.x, p.y);
+                        confettiCtx.rotate(p.rot);
+                        confettiCtx.fillStyle = p.color;
+                        confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                        confettiCtx.restore();
+                    });
+                    if (++frame < 110) {
+                        requestAnimationFrame(step);
+                    } else {
+                        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    }
+                }
+                requestAnimationFrame(step);
+            }
+
+            // --- Event Listeners ---
+            categoryTabs.forEach(tab => {
+                tab.addEventListener('click', () => {
+                    state.category = tab.dataset.category;
+                    state.charIndex = 0;
+                    playPopSound();
+                    renderCategoryTabs();
+                    selectCharacter();
+                });
+            });
+
+            colorBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.color = btn.dataset.color;
+                    playPopSound();
+                    updateColorButtons();
+                });
+            });
+
+            sizeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.brushSize = Number(btn.dataset.size);
+                    playPopSound();
+                    updateSizeButtons();
+                });
+            });
+
+            hearBtn.addEventListener('click', speakCurrentChar);
+
+            toggleGuideBtn.addEventListener('click', () => {
+                state.showGuide = !state.showGuide;
+                eyeIconOpen.classList.toggle('hidden', !state.showGuide);
+                eyeIconClosed.classList.toggle('hidden', state.showGuide);
+                guideLabel.textContent = state.showGuide ? 'Guide: ON' : 'Guide: OFF';
+                playPopSound();
+                renderGuide();
+            });
+
+            clearBtn.addEventListener('click', () => {
+                playPopSound();
+                clearDrawing();
+            });
+
+            prevBtn.addEventListener('click', () => {
+                const len = CATEGORIES[state.category].length;
+                state.charIndex = (state.charIndex - 1 + len) % len;
+                playPopSound();
+                selectCharacter();
+            });
+
+            nextBtn.addEventListener('click', () => {
+                const len = CATEGORIES[state.category].length;
+                state.charIndex = (state.charIndex + 1) % len;
+                playPopSound();
+                selectCharacter();
+            });
+
+            /**
+             * Evaluates Stroke Order % (following strokes 1, 2, 3... in sequence)
+             * and Accuracy % (inside-the-lines %) using the recorded strokes and hit mask.
+             */
+            function calculateStrokeOrderScore() {
+                const char = getCurrentChar();
+                const guideStrokes = STROKE_PATHS[char];
+                if (!guideStrokes || guideStrokes.length === 0) return 100;
+                if (recordedStrokes.length === 0) return 0;
+
+                const rect = canvasWrapper.getBoundingClientRect();
+                const w = rect.width;
+                const h = rect.height;
+                const fontSize = Math.min(h * 0.72, w * 0.65);
+                const yOffset = state.category === 'lower' ? h * 0.50 : h * 0.51;
+                const boxH = fontSize * 0.78;
+                const boxW = boxH * 0.92;
+                const originX = (w - boxW) / 2;
+                const originY = yOffset - boxH / 2 - fontSize * 0.02;
+
+                const toCanvas = ([nx, ny]) => ({
+                    x: originX + (nx / 100) * boxW,
+                    y: originY + (ny / 100) * boxH
+                });
+
+                const distThreshold = Math.max(42, fontSize * 0.24);
+                let totalScore = 0;
+
+                guideStrokes.forEach((pts, idx) => {
+                    const userStroke = recordedStrokes[idx];
+                    if (!userStroke || userStroke.length === 0 || pts.length < 2) return;
+
+                    const expectedStart = toCanvas(pts[0]);
+                    const expectedEnd = toCanvas(pts[pts.length - 1]);
+                    const userStart = userStroke[0];
+                    const userEnd = userStroke[userStroke.length - 1];
+
+                    const startDist = Math.hypot(userStart.x - expectedStart.x, userStart.y - expectedStart.y);
+                    const endDist = Math.hypot(userEnd.x - expectedEnd.x, userEnd.y - expectedEnd.y);
+
+                    let strokePts = 0;
+                    // Reward starting near the right numbered dot
+                    if (startDist <= distThreshold) {
+                        strokePts += 0.6;
+                    } else if (startDist <= distThreshold * 1.6) {
+                        strokePts += 0.35;
+                    }
+
+                    // Reward finishing in the right direction/end area
+                    if (endDist <= distThreshold) {
+                        strokePts += 0.4;
+                    } else if (endDist <= distThreshold * 1.6) {
+                        strokePts += 0.2;
+                    }
+
+                    totalScore += strokePts;
+                });
+
+                return Math.min(100, Math.round((totalScore / guideStrokes.length) * 100));
+            }
+
+            function evaluateTrace() {
+                const w = maskCanvas.width;
+                const h = maskCanvas.height;
+
+                const evalCanvas = document.createElement('canvas');
+                evalCanvas.width = w;
+                evalCanvas.height = h;
+                const evalCtx = evalCanvas.getContext('2d', { willReadFrequently: true });
+                evalCtx.drawImage(drawingCanvas, 0, 0, w, h);
+
+                const drawData = evalCtx.getImageData(0, 0, w, h).data;
+                const tolData = maskCtx.getImageData(0, 0, w, h).data;
+
+                let drawnTotal = 0;
+                let drawnInside = 0;
+
+                // Sample every 2nd pixel for instant performance on mobile
+                const step = 2;
+                for (let y = 0; y < h; y += step) {
+                    for (let x = 0; x < w; x += step) {
+                        const i = (y * w + x) * 4 + 3; // alpha channel
+                        const hasTol = tolData[i] > 20;
+                        const hasDraw = drawData[i] > 20;
+
+                        if (hasDraw) {
+                            drawnTotal++;
+                            if (hasTol) drawnInside++;
+                        }
+                    }
+                }
+
+                const strokeOrder = calculateStrokeOrderScore();
+                const accuracy = drawnTotal > 0 ? Math.min(100, Math.round((drawnInside / drawnTotal) * 100)) : 0;
+
+                let stars = 0;
+                if (strokeOrder >= 70 && accuracy >= 70) {
+                    stars = 3;
+                } else if (strokeOrder >= 45 && accuracy >= 45) {
+                    stars = 2;
+                } else if (strokeOrder >= 15 || drawnTotal > 120) {
+                    stars = 1;
+                }
+
+                return { strokeOrder, accuracy, stars, hasDrawing: drawnTotal > 10 };
+            }
+
+            function openScoreModal(char, result) {
+                const { strokeOrder, accuracy, stars } = result;
+                scoreStarsRow.innerHTML = '';
+                for (let i = 1; i <= 3; i++) {
+                    const span = document.createElement('span');
+                    span.textContent = i <= stars ? '★' : '☆';
+                    span.className = i <= stars
+                        ? 'text-amber-400 drop-shadow-sm animate-star-pop'
+                        : 'text-slate-300';
+                    span.style.animationDelay = `${(i - 1) * 0.12}s`;
+                    scoreStarsRow.appendChild(span);
+                }
+
+                if (stars === 3) {
+                    scoreTitle.textContent = 'Superstar!';
+                    scoreSubtitle.textContent = `Amazing job tracing "${char}" in order!`;
+                } else if (stars === 2) {
+                    scoreTitle.textContent = 'Awesome Job!';
+                    scoreSubtitle.textContent = `You followed the strokes for "${char}" really well!`;
+                } else {
+                    scoreTitle.textContent = 'Great Try!';
+                    scoreSubtitle.textContent = `Follow the green numbers 1, 2, 3 to earn more stars on "${char}"!`;
+                }
+
+                orderPctLabel.textContent = `${strokeOrder}%`;
+                accuracyPctLabel.textContent = `${accuracy}%`;
+                orderBar.style.width = `${strokeOrder}%`;
+                accuracyBar.style.width = `${accuracy}%`;
+
+                scoreModal.classList.remove('hidden');
+                scoreModal.classList.add('flex');
+            }
+
+            legendToggleBtn.addEventListener('click', () => {
+                starLegend.classList.toggle('hidden');
+                playPopSound();
+            });
+
+            doneBtn.addEventListener('click', () => {
+                const char = getCurrentChar();
+                const result = evaluateTrace();
+
+                if (!result.hasDrawing) {
+                    showToast('Trace the outline first! ✏️');
+                    return;
+                }
+
+                const key = getCharKey(state.category, char);
+                const prevBest = getEarnedStars(state.category, char);
+                if (result.stars > prevBest) {
+                    state.completed[key] = result.stars;
+                    saveCompleted();
+                    updateTotalStars();
+                    renderCharacterSelector();
+                    updateCompletedBadge();
+                }
+
+                playCelebrationChime();
+                if (result.stars >= 2) {
+                    launchConfetti();
+                }
+                openScoreModal(char, result);
+            });
+
+            tryAgainBtn.addEventListener('click', () => {
+                scoreModal.classList.add('hidden');
+                scoreModal.classList.remove('flex');
+                clearDrawing();
+                playPopSound();
+            });
+
+            nextFromModalBtn.addEventListener('click', () => {
+                scoreModal.classList.add('hidden');
+                scoreModal.classList.remove('flex');
+                const len = CATEGORIES[state.category].length;
+                state.charIndex = (state.charIndex + 1) % len;
+                playPopSound();
+                selectCharacter();
+            });
+
+            // Reset modal listeners
+            resetProgressBtn.addEventListener('click', () => {
+                resetModal.classList.remove('hidden');
+                resetModal.classList.add('flex');
+            });
+
+            cancelResetBtn.addEventListener('click', () => {
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+            });
+
+            confirmResetBtn.addEventListener('click', () => {
+                state.completed = {};
+                saveCompleted();
+                updateTotalStars();
+                renderCharacterSelector();
+                updateCompletedBadge();
+                resetModal.classList.add('hidden');
+                resetModal.classList.remove('flex');
+                playPopSound();
+            });
+
+            window.addEventListener('resize', resizeCanvases);
+
+            // --- Initialization ---
+            window.addEventListener('load', () => {
+                updateTotalStars();
+                renderCategoryTabs();
+                updateColorButtons();
+                updateSizeButtons();
+                renderCharacterSelector();
+                updateCompletedBadge();
+                resizeCanvases();
+            });
+        })();
+    </script>
+</body>
+</html>
